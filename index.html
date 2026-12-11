@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grimoire des dés</title>
-<meta name="claude:search" content="Lanceur de dés pour maître du jeu de jeu de rôle, sur un plateau de cuir et parchemin sombre. On lance des d4 à d100 en 3D avec rebonds, modificateurs, avantage et désavantage, on crée des dés personnalisés à faces texte, on enregistre des macros et on cache un jet avant de le révéler. Effets dorés sur les réussites critiques, fissures rouges sur les échecs, sons générés, historique des jets.">
+<meta name="claude:search" content="Lanceur de dés pour maître du jeu de jeu de rôle, sur un plateau de cuir et parchemin sombre. On lance des d4 à d100 en 3D avec rebonds, modificateurs, avantage et désavantage, on crée des dés personnalisés à faces texte, on enregistre des macros et on cache un jet avant de le révéler. Un 1 déclenche une réussite critique dorée en plein écran, le maximum un échec critique où le dé se brise, sons générés, historique des jets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Alegreya:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,9 @@ h3{font-size:15px;color:var(--ink2);margin:20px 0 8px}
 .step button:hover{background:var(--s3)}
 .step input{width:56px;height:44px;border:0;background:none;text-align:center;font-family:Cinzel,serif;font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
 .step input::-webkit-inner-spin-button{display:none}
+.nd{display:flex;align-items:center;gap:8px;width:100%}
+.nd span{font-family:Cinzel,serif;font-weight:600;font-size:20px}
+.nd .inp{font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chips button{min-height:40px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--s2);font-size:15px;font-variant-numeric:tabular-nums;transition:background-color .15s var(--ease)}
 .chips button:hover{background:var(--s3)}
@@ -116,9 +119,9 @@ kbd{font:600 13px/1 Alegreya,serif;padding:2px 8px;border-radius:4px;border:1px 
 .mini{display:flex;gap:8px;align-items:center}
 .mini input[type=number]{width:80px;font-variant-numeric:tabular-nums}
 .mini input[type=color]{width:52px;height:44px;padding:4px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.faces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.faces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;max-height:320px;overflow:auto}
 .faces label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
-.faces label span{width:20px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.faces label span{width:32px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
 .faces input{min-height:40px}
 .syms{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
 .syms button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--s2);font-size:18px;transition:background-color .15s var(--ease)}
@@ -191,20 +194,25 @@ li.hid .h-body{filter:blur(7px);user-select:none}
 .h-rev:hover{background:var(--s3)}
 .wax{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c33a2c,#6d140d);flex:none}
 
-/* effets demandés : critique et échec */
-#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:20}
-#flash.red{background:radial-gradient(circle,rgba(160,0,0,0) 30%,rgba(170,10,0,.6));animation:flash .9s ease-out}
-#flash.gold{background:radial-gradient(circle,rgba(255,210,100,.22),rgba(255,180,40,0) 60%);animation:flash 1.1s ease-out}
-.shake-s{animation:shs .45s}
-.shake-l{animation:shl .7s}
+/* cinématiques critique et échec */
+#cine{position:fixed;inset:0;z-index:40;cursor:pointer;overflow:hidden}
+#cine[hidden]{display:none}
+#cine canvas{position:absolute;inset:0;width:100%;height:100%}
+.ct{position:absolute;left:0;right:0;top:66%;padding:0 16px;text-align:center;opacity:0}
+.ct b{display:block;font:700 clamp(36px,8vw,104px)/1.05 Cinzel,Georgia,serif;text-wrap:balance}
+.ct span{display:block;margin-top:12px;font-size:clamp(18px,2.4vw,26px);color:var(--ink)}
+.crit .ct b{color:#ffe9b0;text-shadow:0 0 24px rgba(255,190,70,.9),0 0 80px rgba(255,150,30,.6)}
+.fumble .ct b{color:#f2543d;text-shadow:0 0 28px rgba(190,20,10,.9),0 6px 0 #2a0504}
+.hit .ct{opacity:1}
+.crit.hit .ct{animation:rise .9s var(--ease)}
+.fumble.hit .ct{animation:slam .38s cubic-bezier(.6,0,1,.6)}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);z-index:30;background:var(--s3);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:transform .24s var(--ease);max-width:calc(100vw - 24px)}
 #toast.on{transform:translate(-50%,0)}
 #toast button{min-height:36px}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
-@keyframes flash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
-@keyframes shs{0%,100%{transform:none}20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-2px)}60%{transform:translate(-2px,2px)}80%{transform:translate(2px,-1px)}}
-@keyframes shl{0%,100%{transform:none}10%{transform:translate(-10px,4px) rotate(-.6deg)}25%{transform:translate(9px,-6px) rotate(.5deg)}40%{transform:translate(-8px,5px)}55%{transform:translate(6px,-3px) rotate(.3deg)}70%{transform:translate(-4px,2px)}85%{transform:translate(2px,-1px)}}
-@media (prefers-reduced-motion:reduce){.felt::after{animation:none}.shake-s,.shake-l,#flash.red,#flash.gold,.res.pop .total,.res.rolling .total{animation:none}}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes slam{from{opacity:0;transform:scale(3) rotate(-5deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#cine{background:rgba(10,5,2,.92)}.felt::after{animation:none}.hit .ct,.crit.hit .ct,.fumble.hit .ct,.res.pop .total,.res.rolling .total{animation:none}}
 
 @media (max-width:1150px){
   .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:auto}
@@ -244,6 +252,8 @@ li.hid .h-body{filter:blur(7px);user-select:none}
 
     <div role="tabpanel" id="p-dice" aria-labelledby="tb-dice">
       <div class="qd" id="quick"></div>
+      <form class="row" id="nForm" novalidate><label class="lbl" for="nF">Dé au choix, de 2 à 1000 faces</label>
+        <div class="nd"><span>d</span><input class="inp" id="nF" type="number" min="2" max="1000" value="40"><button class="btn gold">Lancer</button></div></form>
       <div class="row"><span class="lbl">Nombre de dés</span>
         <div class="step"><button type="button" data-q="-1" aria-label="Un dé de moins">−</button><input id="qty" type="number" min="1" max="20" value="1" aria-label="Nombre de dés"><button type="button" data-q="1" aria-label="Un dé de plus">+</button></div></div>
       <div class="row"><span class="lbl">Modificateur</span>
@@ -254,7 +264,7 @@ li.hid .h-body{filter:blur(7px);user-select:none}
         <label><input type="radio" name="adv" value="n" checked><span>Normal</span></label>
         <label><input type="radio" name="adv" value="h"><span>Avantage</span></label>
       </div>
-      <p class="hint">Avantage et désavantage lancent deux dés au lieu d'un et gardent le meilleur ou le pire</p>
+      <p class="hint">Le 1 est une réussite critique, le maximum un échec critique. L'avantage lance deux dés et garde le plus bas, le désavantage garde le plus haut</p>
       <h3>Formule libre</h3>
       <form class="field" id="fForm"><input class="inp" id="fIn" placeholder="ex : 2d6 + 1d4 + 3" autocomplete="off" aria-label="Formule de dés"><button class="btn gold">Lancer</button></form>
       <p class="err" id="fErr"></p>
@@ -269,7 +279,7 @@ li.hid .h-body{filter:blur(7px);user-select:none}
           <canvas id="pv" width="240" height="240" aria-label="Aperçu du dé"></canvas>
           <div class="stack2">
             <input class="inp" id="cName" maxlength="24" placeholder="Nom du dé" aria-label="Nom du dé">
-            <div class="mini"><input class="inp" id="cN" type="number" min="2" max="30" value="6" aria-label="Nombre de faces"><span class="lbl">faces</span><input id="cCol" type="color" value="#3d5a80" aria-label="Couleur du dé"></div>
+            <div class="mini"><input class="inp" id="cN" type="number" min="2" max="1000" value="6" aria-label="Nombre de faces"><span class="lbl">faces</span><input id="cCol" type="color" value="#3d5a80" aria-label="Couleur du dé"></div>
           </div>
         </div>
         <div class="faces" id="cFaces"></div>
@@ -314,7 +324,7 @@ li.hid .h-body{filter:blur(7px);user-select:none}
     <ol id="hist"></ol>
   </aside>
 </main>
-<div id="flash"></div>
+<div id="cine" aria-hidden="true" hidden><canvas></canvas><div class="ct"><b></b><span></span></div></div>
 <div id="toast" role="status"><span id="tMsg"></span><button class="btn" id="tUndo" hidden>Annuler</button></div>
 
 <script>
@@ -409,6 +419,11 @@ const Snd={c:null,on:true,nb:null,out:null,
   rattle(n){if(!this.ok())return;const t=this.c.currentTime;for(let i=0;i<Math.min(6+n*3,26);i++)this.noise(t+Math.random()*.4,.045,'bandpass',1800+Math.random()*2600,4,.22+Math.random()*.2)},
   hit(k){if(!this.ok())return;const t=this.c.currentTime;this.noise(t,.07,'bandpass',1100+Math.random()*1900,2.5,.06+.5*k);this.tone(t,130+Math.random()*50,.13,'sine',.02+.35*k,55)},
   clack(){if(!this.ok())return;const t=this.c.currentTime;this.noise(t,.05,'highpass',2500,1,.18)},
+  rise(){if(!this.ok())return;const t=this.c.currentTime;this.tone(t,90,1.3,'triangle',.22,720);this.tone(t,135,1.3,'sine',.16,1080);for(let i=0;i<16;i++)this.tone(t+1.25*Math.sqrt(i/16),500+i*90,.12,'sine',.05)},
+  boom(){if(!this.ok())return;const t=this.c.currentTime;this.tone(t,120,1.1,'sine',.7,32);this.noise(t,.5,'lowpass',900,.7,.5)},
+  pop(){if(!this.ok())return;const t=this.c.currentTime;this.noise(t,.35,'bandpass',1500,.8,.2);this.tone(t,1320+rnd(5)*220,.6,'triangle',.07)},
+  heart(){if(!this.ok())return;const t=this.c.currentTime;[0,.16,.45,.6,.85,.98].forEach(o=>this.tone(t+o,70,.2,'sine',.65,38))},
+  glass(){if(!this.ok())return;const t=this.c.currentTime;for(let i=0;i<18;i++){const o=Math.random()**2*.7;this.noise(t+o,.12,'bandpass',3000+Math.random()*5000,9,.35);this.tone(t+o,1800+Math.random()*3000,.15,'sine',.04)}},
   crit(){if(!this.ok())return;const t=this.c.currentTime;[0,4,7,12,16,19,24].forEach((s,i)=>{const f=880*2**(s/12);this.tone(t+i*.065,f,1.4,'triangle',.16);this.tone(t+i*.065,f*2,.9,'sine',.05)});this.noise(t,1,'highpass',7500,.7,.07)},
   fumble(){if(!this.ok())return;const t=this.c.currentTime;this.tone(t,98,1.2,'sawtooth',.11,36);this.tone(t,104,1.2,'sawtooth',.08,39);this.tone(t,55,1.6,'sine',.5,28);this.noise(t,1.1,'lowpass',200,1,.7)}
 };
@@ -442,11 +457,12 @@ function drawDie(c,d,dp){
   }
   c.setTransform(dp,0,0,dp,0,0);c.globalAlpha=1;
 }
+function strokeCrack(c,k,p,z){c.lineCap='round';
+  for(const l of k.lines){const m=Math.max(2,Math.ceil(l.pts.length*p));c.beginPath();l.pts.slice(0,m).forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
+    c.lineWidth=(l.w+2)*z;c.strokeStyle='rgba(6,2,1,.9)';c.stroke();c.lineWidth=l.w*.55*z;c.strokeStyle='rgba(255,80,50,.75)';c.stroke()}}
 function draw(t){
   const c=ctx;c.setTransform(DP,0,0,DP,0,0);c.clearRect(0,0,W,H);
-  for(const k of cracks){const p=Math.min(1,(t-k.t0)/380);
-    for(const l of k.lines){const m=Math.max(2,Math.ceil(l.pts.length*p));c.beginPath();l.pts.slice(0,m).forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));
-      c.lineCap='round';c.lineWidth=l.w+2;c.strokeStyle='rgba(6,2,1,.9)';c.stroke();c.lineWidth=l.w*.55;c.strokeStyle='rgba(255,80,50,.75)';c.stroke()}}
+  for(const k of cracks)strokeCrack(c,k,Math.min(1,(t-k.t0)/380),1);
   for(const d of[...dice].sort((a,b)=>a.y-b.y)){
     if(d.fxOn){const pul=t-d.fxT<4000?.75+.25*Math.sin((t-d.fxT)/200):.7,R=d.S*2.7,col=d.fx==='crit'?'255,205,90':'230,40,25',
         gr=c.createRadialGradient(d.x,d.y,d.S*.3,d.x,d.y,R);gr.addColorStop(0,`rgba(${col},${.6*pul})`);gr.addColorStop(1,`rgba(${col},0)`);c.fillStyle=gr;c.fillRect(d.x-R,d.y-R,2*R,2*R)}
@@ -549,6 +565,7 @@ console.assert(JSON.stringify(parse('2d6 + d4-3'))==='{"groups":[{"n":2,"sides":
 console.assert(parse('d%').groups[0].sides===100,'parse d%');
 
 const fmt=(spec,adv)=>spec.label||(spec.groups.map((g,i)=>(g.sign<0?'−':i?'+':'')+(g.custom?`${g.n}× ${g.custom.name}`:`${g.n}d${g.sides}`)).join(' ')+(spec.mod?(spec.mod>0?' + ':' − ')+Math.abs(spec.mod):''))+(adv==='h'?' · avantage':adv==='l'?' · désavantage':'');
+const isNum=c=>c.faces.every((f,i)=>f===String(i+1));
 function physFor(g,sides,x){
   const fx=x.kept&&(x.c?'crit':x.f?'fumble':null),drop=!x.kept;
   if(g.custom){const N=g.custom.faces.length,G=geo(shapeKey(N));return[{geo:G,labels:G.F.map((f,i)=>g.custom.faces[i%N]),result:x.label,body:g.custom.color,ink:autoInk(g.custom.color),fx,drop}]}
@@ -557,33 +574,99 @@ function physFor(g,sides,x){
 function evaluate(spec,adv){
   const parts=[],phys=[],tally={};let total=spec.mod||0,kept=[],nums=0;
   for(const g of spec.groups){
-    const cust=g.custom,sides=cust?cust.faces.length:g.sides,keep=!cust&&adv!=='n'&&g.n===1?adv:null,vals=[];
+    const cust=g.custom,sides=cust?cust.faces.length:g.sides,num=!cust||isNum(cust),keep=num&&adv!=='n'&&g.n===1?adv:null,vals=[];
     for(let i=0;i<(keep?2:g.n);i++){const v=rnd(sides)+1;vals.push({v,kept:true,label:cust?cust.faces[v-1]:String(v)})}
-    if(keep){const a=vals[0].v,b=vals[1].v;vals[keep==='h'?(a>=b?1:0):(a<=b?1:0)].kept=false}
+    if(keep){const a=vals[0].v,b=vals[1].v;vals[keep==='h'?(a<=b?1:0):(a>=b?1:0)].kept=false}
     for(const x of vals){if(!x.kept)continue;kept.push(x);
-      if(cust)tally[x.label]=(tally[x.label]||0)+1;
-      else{nums++;total+=g.sign*x.v;if(sides>=4&&x.v===sides)x.c=1;else if(sides>=4&&x.v===1)x.f=1}}
+      if(!num)tally[x.label]=(tally[x.label]||0)+1;
+      else{nums++;total+=g.sign*x.v;x.sides=sides;if(sides>=4&&x.v===1)x.c=1;else if(sides>=4&&x.v===sides)x.f=1}}
     vals.forEach(x=>phys.push(...physFor(g,sides,x)));
     parts.push(`${g.sign<0?'− ':''}${cust?esc(cust.name)+' ×'+g.n:g.n+'d'+sides}${keep?(keep==='h'?' (avantage)':' (désavantage)'):''} [${vals.map(x=>`<span class="${!x.kept?'x':x.c?'c':x.f?'f':''}">${esc(x.label)}</span>`).join(', ')}]`)}
   if(spec.mod)parts.push(spec.mod>0?'+ '+spec.mod:'− '+-spec.mod);
   const single=kept.length===1&&nums===1,tl=Object.entries(tally).map(([k,n])=>n>1?`${k} ×${n}`:k).join(' · ');
-  const lo=spec.groups.reduce((s,g)=>s+(g.custom?0:g.sign>0?g.n:-g.n*g.sides),spec.mod||0),hi=spec.groups.reduce((s,g)=>s+(g.custom?0:g.sign>0?g.n*g.sides:-g.n),spec.mod||0),
-    faces=spec.groups.flatMap(g=>g.custom?g.custom.faces:[]),spin=()=>nums?String(lo+rnd(hi-lo+1)):faces[rnd(faces.length)];
-  return{spin,title:fmt(spec,adv),detail:parts.join(' ')+(nums&&tl?` → ${esc(tl)}`:''),big:nums?String(total):tl,txt:!nums,phys,single,
+  const span=spec.groups.filter(g=>!g.custom||isNum(g.custom)).map(g=>{const s=g.custom?g.custom.faces.length:g.sides;return g.sign>0?[g.n,g.n*s]:[-g.n*s,-g.n]}),
+    lo=span.reduce((s,r)=>s+r[0],spec.mod||0),hi=span.reduce((s,r)=>s+r[1],spec.mod||0),faces=spec.groups.flatMap(g=>g.custom?g.custom.faces:[]),spin=()=>nums?String(lo+rnd(hi-lo+1)):faces[rnd(faces.length)];
+  return{spin,note:single?`${kept[0].v} sur un d${kept[0].sides}`:'',title:fmt(spec,adv),detail:parts.join(' ')+(nums&&tl?` → ${esc(tl)}`:''),big:nums?String(total):tl,txt:!nums,phys,single,
     kind:single&&kept[0].c?'crit':single&&kept[0].f?'fumble':''}}
 
 /* ---------- Résultat, historique, effets ---------- */
 let spinT=0,cur=null,lastRoll=null,hist=store.get('hist',[]);
-const rEl=$('#res'),rT=$('#rT'),rL=$('#rL'),rD=$('#rD'),rTag=$('#rTag'),veil=$('#veil'),app=$('#app'),flashEl=$('#flash');
+const rEl=$('#res'),rT=$('#rT'),rL=$('#rL'),rD=$('#rD'),rTag=$('#rTag'),veil=$('#veil'),app=$('#app');
 const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function setRes(cls,total,label,detail,txt){rEl.className='res card '+cls;rT.textContent=total;rT.classList.toggle('txt',!!txt);rL.textContent=label;rD.innerHTML=detail;
   rTag.hidden=!/crit|fumble/.test(cls);rTag.textContent=/crit/.test(cls)?'Réussite critique':'Échec critique'}
 function showResult(res){setRes('pop '+res.kind,res.big,res.title,res.detail,res.txt)}
 function setVeil(on){felt.classList.toggle('veiled',on);veil.hidden=!on}
-function fxClass(el,c,ms){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms)}
-function globalFx(res){
-  if(res.kind==='crit'){Snd.crit();fxClass(flashEl,'gold',1200);if(!RM.matches)fxClass(app,'shake-s',500)}
-  else if(res.kind==='fumble'){Snd.fumble();fxClass(flashEl,'red',1000);if(!RM.matches)fxClass(app,'shake-l',800)}}
+function globalFx(res){if(res.kind)playCine(res.kind,dice.find(d=>d.fx&&!d.drop),res.note)}
+
+/* ---------- Cinématiques plein écran (clic ou touche pour passer) ---------- */
+const cine=$('#cine'),kc=cine.querySelector('canvas').getContext('2d');let show=null;
+const easeOut=u=>1-(1-Math.max(0,Math.min(1,u)))**3;
+function stopCine(){show=null;cine.hidden=true}
+function playCine(kind,die,note){
+  const w=innerWidth,h=innerHeight,dp=Math.min(2,devicePixelRatio||1),r=felt.getBoundingClientRect(),crit=kind==='crit',cx=w/2,cy=h*.4;
+  cine.className=kind;cine.hidden=false;cine.style.opacity=1;kc.canvas.width=w*dp;kc.canvas.height=h*dp;
+  cine.querySelector('b').textContent=crit?'Réussite critique':'Échec critique';cine.querySelector('span').textContent=note;
+  const s=show={crit,w,h,dp,cx,cy,R:Math.min(w,h)*(crit?.17:.16),t0:performance.now(),last:performance.now(),hit:crit?1300:1150,end:crit?5000:4100,
+    from:[r.left+die.x,r.top+die.y,die.S],die:{...die,z:0},q0:die.q,ax:nrm([.5,1,.35]),p:[],shards:[],shots:crit?[1750,2100,2450,2850,3250]:[],done:false,
+    crack:crit?null:makeCrack(cx,cy,Math.hypot(w,h)*.62)};
+  if(RM.matches){cine.classList.add('hit');crit?Snd.crit():Snd.fumble();setTimeout(()=>{if(show===s)stopCine()},2500);return}
+  crit?Snd.rise():Snd.heart();requestAnimationFrame(cineFrame)}
+function spray(s,x,y,n,v,cols,g){for(let i=0;i<n&&s.p.length<900;i++){const a=Math.random()*Math.PI*2,k=v*(.4+Math.random()*.75),m=.8+Math.random()*1.5;
+  s.p.push({x,y,vx:Math.cos(a)*k,vy:Math.sin(a)*k,life:m,max:m,s:1+Math.random()*2.4,g,col:cols[rnd(cols.length)]})}}
+const GOLDS=['255,236,170','255,205,95','246,170,50','255,255,245'],EMBERS=['255,90,40','210,40,25','255,150,70'];
+function shatter(s){// chaque face visible éclate en triangles
+  const d=s.die,M=Q.mat(d.q),rgb=hex2rgb(d.body);
+  for(const f of d.geo.F){const n=rot(M,f.n);if(n[2]<=.01)continue;const sh=.4+.8*Math.max(0,dot(n,LIGHT)),c=rot(M,f.c),P=f.ix.map(i=>rot(M,d.geo.V[i]));
+    P.forEach((p,i)=>{const t=[c,p,P[(i+1)%P.length]].map(v=>[v[0]*d.S,v[1]*d.S]),mx=(t[0][0]+t[1][0]+t[2][0])/3,my=(t[0][1]+t[1][1]+t[2][1])/3,k=5+Math.random()*7;
+      s.shards.push({x:s.cx+mx,y:s.cy+my,pts:t.map(v=>[v[0]-mx,v[1]-my]),vx:mx*k,vy:my*k-260*Math.random(),a:0,w:(Math.random()-.5)*14,col:`rgb(${rgb.map(v=>Math.min(255,v*sh+12)|0)})`})})}}
+function glowAt(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+function cineFrame(now){
+  const s=show;if(!s)return;const T=now-s.t0,dt=Math.min(.033,Math.max(0,now-s.last)/1000),c=kc,{w,h,cx,cy,crit,dp}=s;s.last=now;
+  if(T>s.end)return stopCine();
+  cine.style.opacity=Math.min(1,(s.end-T)/600);
+  const A=T-s.hit,after=A>=0,u=Math.max(0,Math.min(1,T/s.hit)),d=s.die;
+  if(after&&!s.done){s.done=true;cine.classList.add('hit');
+    if(crit){Snd.crit();Snd.boom();spray(s,cx,cy,340,Math.min(w,h)*1.15,GOLDS,120)}
+    else{shatter(s);Snd.fumble();Snd.glass();spray(s,cx,cy,180,Math.min(w,h)*.9,EMBERS,260)}}
+  const am=after?(crit?14:30)*Math.exp(-A/260):crit?3*u*u:9*u*u*u,ox=(Math.random()-.5)*am*2,oy=(Math.random()-.5)*am*2;
+  // fond
+  c.setTransform(dp,0,0,dp,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);
+  c.fillStyle=`rgba(${crit?'12,7,2':'14,2,2'},${.93*easeOut(T/400)})`;c.fillRect(0,0,w,h);
+  c.translate(ox,oy);c.globalCompositeOperation='lighter';
+  const pw=after?1:u*u;
+  if(crit){// rayons de lumière tournants
+    glowAt(c,cx,cy,Math.max(w,h)*(.2+.45*pw),'255,170,60',.1+.42*pw);
+    const L=Math.hypot(w,h)*(after?easeOut(A/500):u*u*.3);
+    if(L>4)for(let layer=0;layer<2;layer++){const g=c.createRadialGradient(cx,cy,0,cx,cy,L);g.addColorStop(0,'rgba(255,220,130,.34)');g.addColorStop(.5,'rgba(255,180,70,.1)');g.addColorStop(1,'rgba(255,160,40,0)');c.fillStyle=g;
+      c.beginPath();for(let i=0;i<14;i++){const a=i/14*Math.PI*2+T/1000*(layer?-.22:.34),b=.07+.05*Math.sin(i*2.3+T/500);c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a-b)*L,cy+Math.sin(a-b)*L);c.lineTo(cx+Math.cos(a+b)*L,cy+Math.sin(a+b)*L);c.closePath()}c.fill()}
+    if(!after)for(let i=0;i<6;i++){// énergie aspirée par le dé
+      const a=Math.random()*Math.PI*2,r=Math.min(w,h)*(.35+Math.random()*.4),m=.5;s.p.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,vx:-Math.cos(a)*r*2,vy:-Math.sin(a)*r*2,life:m,max:m,s:1+Math.random()*1.6,g:0,col:GOLDS[rnd(4)],in:1})}
+    else for(let i=0;i<3;i++){const e=(A-i*170)/900;if(e>0&&e<1){c.strokeStyle=`rgba(255,215,120,${(1-e)*.8})`;c.lineWidth=2+12*(1-e);c.beginPath();c.arc(cx,cy,s.R+easeOut(e)*Math.max(w,h)*.6,0,7);c.stroke()}}
+    while(s.shots.length&&T>s.shots[0]){s.shots.shift();spray(s,w*(.12+.76*Math.random()),h*(.1+.45*Math.random()),70,Math.min(w,h)*.5,GOLDS,200);Snd.pop()}
+    if(after&&Math.random()<.6)s.p.push({x:Math.random()*w,y:-8,vx:(Math.random()-.5)*30,vy:70+Math.random()*90,life:3,max:3,s:1+Math.random()*1.8,g:20,col:GOLDS[rnd(4)]});
+  }else{
+    const beat=after?Math.exp(-A/900):.35+.65*Math.max(0,Math.sin(T/383*Math.PI*2));
+    glowAt(c,cx,cy,Math.max(w,h)*.5,'190,20,10',.12+.45*pw*beat);
+    if(after&&Math.random()<.8)s.p.push({x:Math.random()*w,y:h+6,vx:(Math.random()-.5)*50,vy:-80-Math.random()*130,life:2.4,max:2.4,s:1+Math.random()*2,g:-20,col:EMBERS[rnd(3)]})}
+  c.globalCompositeOperation='source-over';
+  // l'écran se fissure par à-coups
+  if(s.crack){const p=after?1:T>820?.5:T>440?.25:0;if(p)strokeCrack(c,s.crack,p,1.8)}
+  // le dé vient au centre, tourne, puis frappe (ou éclate)
+  const e=easeOut(T/650);d.x=s.from[0]+(cx-s.from[0])*e+ox;d.y=s.from[1]+(cy-s.from[1])*e+oy;d.S=s.from[2]+(s.R-s.from[2])*e;
+  if(crit){d.q=after?s.q0:Q.mul(Q.axis(s.ax,Math.PI*14*u**2.4),s.q0);if(after){d.S*=1+.45*Math.exp(-A/130);d.y+=Math.sin(A/420)*6}}
+  else d.q=Q.mul(Q.axis([0,0,1],Math.sin(T/28)*.16*u*u),s.q0);
+  if(crit||!after)drawDie(c,d,dp);
+  c.setTransform(dp,0,0,dp,0,0);
+  for(const k of s.shards){k.vy+=1500*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;k.a+=k.w*dt;c.save();c.translate(k.x,k.y);c.rotate(k.a);c.beginPath();k.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=k.col;c.fill();c.strokeStyle='rgba(255,120,80,.55)';c.lineWidth=1.2;c.stroke();c.restore()}
+  // étincelles étirées par la vitesse
+  c.globalCompositeOperation='lighter';c.lineCap='round';
+  for(const p of s.p){if(!p.in){const f=Math.exp(-1.5*dt);p.vx*=f;p.vy=p.vy*f+p.g*dt}p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;const a=Math.max(0,p.life/p.max);
+    c.strokeStyle=`rgba(${p.col},${a})`;c.lineWidth=p.s*1.5;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*.035,p.y-p.vy*.035+.1);c.stroke()}
+  s.p=s.p.filter(p=>p.life>0);
+  if(after){const a=Math.exp(-A/(crit?170:120))*(crit?.9:.6);if(a>.01){c.globalCompositeOperation='source-over';c.fillStyle=`rgba(${crit?'255,240,200':'200,20,10'},${a})`;c.fillRect(0,0,w,h)}}
+  requestAnimationFrame(cineFrame)}
+cine.onclick=stopCine;addEventListener('resize',stopCine);
 function addHist(e){hist.unshift(e);hist=hist.slice(0,60);store.set('hist',hist);renderHist()}
 function renderHist(){$('#hist').innerHTML=hist.length?hist.map(h=>`<li class="h ${h.kind||''} ${h.hidden?'hid':''}" data-id="${h.id}"><div class="h-top"><span>${esc(h.label)}</span><time>${esc(h.time)}</time></div><div class="h-body"><b class="h-total ${h.txt?'txt':''}">${esc(h.total)}</b><span class="h-detail">${h.detail}</span></div>${h.hidden?'<button class="h-rev"><span class="wax"></span>Révéler ce jet</button>':''}</li>`).join(''):'<li class="empty">Aucun jet pour l’instant. Chaque lancer s’inscrira ici avec le détail des dés.</li>'}
 
@@ -592,7 +675,7 @@ function roll(spec,adv='n'){
   if(cur&&!cur.done){cur.done=true;addHist(cur.entry)}// jet interrompu : on garde la trace
   let res;try{res=evaluate(spec,adv)}catch(e){toast(e.message);return}
   if(res.phys.length>40){toast('Trop de dés à la fois, 40 au maximum');return}
-  lastRoll={spec,adv};$('#idle').style.opacity=0;
+  stopCine();lastRoll={spec,adv};$('#idle').style.opacity=0;
   const hidden=settings.hidden;
   cur={res,hidden,done:false,entry:{id:Date.now()+''+rnd(1000),time:hhmm(),label:res.title,detail:res.detail,total:res.big,txt:res.txt,kind:res.kind,hidden}};
   const me=cur;setVeil(false);setRes('rolling',res.spin(),res.title,'Les dés roulent…');clearInterval(spinT);spinT=setInterval(()=>{if(cur===me&&!me.done)rT.textContent=res.spin();else clearInterval(spinT)},70);Snd.rattle(res.phys.length);
@@ -610,7 +693,7 @@ let tTimer=0;const toastEl=$('#toast'),tUndo=$('#tUndo');
 function toast(msg,undo){$('#tMsg').textContent=msg;tUndo.hidden=!undo;tUndo.onclick=()=>{undo();toastEl.classList.remove('on')};toastEl.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>toastEl.classList.remove('on'),undo?6000:3500)}
 
 /* ---------- Réglages et commandes ---------- */
-const settings=Object.assign({sound:true,hidden:false,qty:1,mod:0,tab:'dice'},store.get('settings',{}),{adv:'n'});
+const settings=Object.assign({sound:true,hidden:false,qty:1,mod:0,free:40,tab:'dice'},store.get('settings',{}),{adv:'n'});
 const saveSet=()=>store.set('settings',settings);
 const qtyEl=$('#qty'),modEl=$('#mod'),clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));
 function syncCtl(){qtyEl.value=settings.qty;modEl.value=settings.mod;document.querySelector(`input[name=adv][value="${settings.adv}"]`).checked=true;
@@ -624,7 +707,10 @@ function drawQD(dt){for(const q of QD){if(dt&&!q.spin&&q.d.q===q.d.rest)continue
   q.c.setTransform(2,0,0,2,0,0);q.c.clearRect(0,0,56,56);drawDie(q.c,q.d,2)}}
 const readCtl=()=>{settings.qty=clamp(qtyEl.value,1,20);settings.mod=clamp(modEl.value,-99,99);syncCtl();saveSet()};
 const useAdv=()=>{const a=settings.adv;if(a!=='n'){settings.adv='n';syncCtl()}return a};// avantage/désavantage : un seul jet, puis retour à Normal
-$('#quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;readCtl();roll({groups:[{n:settings.qty,sides:+b.dataset.s,sign:1}],mod:settings.mod},useAdv())};
+const rollStd=sides=>{readCtl();roll({groups:[{n:settings.qty,sides,sign:1}],mod:settings.mod},useAdv())};
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(b)rollStd(+b.dataset.s)};
+$('#nF').value=settings.free;
+$('#nForm').onsubmit=e=>{e.preventDefault();settings.free=$('#nF').value=clamp($('#nF').value,2,1000);rollStd(settings.free)};
 $('#chips').innerHTML=[-2,-1,1,2,5].map(v=>`<button type="button" data-c="${v}">${v>0?'+':'−'}${Math.abs(v)}</button>`).join('')+'<button type="button" data-c="0">0</button>';
 $('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;settings.mod=+b.dataset.c?clamp(settings.mod+ +b.dataset.c,-99,99):0;syncCtl();saveSet()};
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{settings.qty=clamp(settings.qty+ +b.dataset.q,1,20);syncCtl();saveSet()});
@@ -656,8 +742,8 @@ let customs=store.get('customs',[{id:'destin',name:'Destin',color:'#3d5a80',face
 let edit=null,lastFace=null;
 const SYMS=['★','✦','☠','⚔︎','✚','☽','☀︎','⚡︎','♥','◆','✧','⚑','☯','✹','⊗','✖'];
 $('#syms').innerHTML=SYMS.map(s=>`<button type="button" aria-label="Insérer ${s}">${s}</button>`).join('');
-function renderCustom(){$('#cList').innerHTML=customs.length?customs.map((c,i)=>`<li><button class="main" data-roll="${i}"><b><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)} · d${c.faces.length}</b><small>${c.faces.map(esc).join(' · ')}</small></button><button class="ic" data-ed="${i}" aria-label="Modifier ${esc(c.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L4 16l-1 5 5-1Z"/><path d="m15 5 4 4"/></svg></button><button class="ic del" data-del="${i}" aria-label="Supprimer ${esc(c.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></li>`).join(''):'<li class="empty">Aucun dé personnalisé. Forgez-en un ci-dessous.</li>'}
-function formFaces(){const N=clamp($('#cN').value,2,30);$('#cN').value=N;edit.faces=Array.from({length:N},(v,i)=>edit.faces[i]??String(i+1));
+function renderCustom(){$('#cList').innerHTML=customs.length?customs.map((c,i)=>`<li><button class="main" data-roll="${i}"><b><span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)} · d${c.faces.length}</b><small>${isNum(c)?'De 1 à '+c.faces.length:c.faces.slice(0,12).map(esc).join(' · ')+(c.faces.length>12?' …':'')}</small></button><button class="ic" data-ed="${i}" aria-label="Modifier ${esc(c.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L4 16l-1 5 5-1Z"/><path d="m15 5 4 4"/></svg></button><button class="ic del" data-del="${i}" aria-label="Supprimer ${esc(c.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></li>`).join(''):'<li class="empty">Aucun dé personnalisé. Forgez-en un ci-dessous.</li>'}
+function formFaces(){const N=clamp($('#cN').value,2,1000);$('#cN').value=N;edit.faces=Array.from({length:N},(v,i)=>edit.faces[i]??String(i+1));
   $('#cFaces').innerHTML=edit.faces.map((f,i)=>`<label><span>${i+1}</span><input class="inp" maxlength="14" data-f="${i}" value="${esc(f)}" aria-label="Face ${i+1}"></label>`).join('');updPv()}
 function updPv(){const G=geo(shapeKey(edit.faces.length)),N=edit.faces.length;pvDie=Object.assign(pvDie||{q:Q.rand(),ax:nrm([.3,1,.2]),x:60,y:60,z:0,S:40,state:'done'},
   {geo:G,labels:G.F.map((f,i)=>edit.faces[i%N]||'·'),body:edit.color,ink:autoInk(edit.color)})}
@@ -674,19 +760,19 @@ $('#cForm').onsubmit=e=>{e.preventDefault();edit.name=$('#cName').value.trim()||
   if(edit.id){const i=customs.findIndex(c=>c.id===edit.id);if(i>=0)customs[i]={...edit}}else customs.push({...edit,id:'c'+Date.now()});
   store.set('customs',customs);renderCustom();toast(`Dé « ${edit.name} » enregistré`);openForge(null)};
 $('#cList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.roll!=null){const c=customs[+d.roll];readCtl();roll({label:(settings.qty>1?settings.qty+'× ':'')+c.name,groups:[{n:settings.qty,custom:c,sign:1}],mod:0},'n')}
+  if(d.roll!=null){const c=customs[+d.roll];readCtl();roll({label:(settings.qty>1?settings.qty+'× ':'')+c.name,groups:[{n:settings.qty,custom:c,sign:1}],mod:isNum(c)?settings.mod:0},isNum(c)?useAdv():'n')}
   else if(d.ed!=null){openForge(customs[+d.ed]);$('#cName').focus()}
   else if(d.del!=null){const i=+d.del,c=customs.splice(i,1)[0];store.set('customs',customs);renderCustom();toast(`Dé « ${c.name} » supprimé`,()=>{customs.splice(i,0,c);store.set('customs',customs);renderCustom()})}};
 
 /* ---------- Clavier ---------- */
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+addEventListener('keydown',e=>{if(show){stopCine();if(e.key===' '||e.key==='Enter'||e.key==='Escape'){e.preventDefault();return}}if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.key==='r'||e.key==='R'){e.preventDefault();$('#again').click()}else if(/^[1-9]$/.test(e.key))runMac(+e.key-1)});
 
 /* ---------- Démarrage ---------- */
 syncCtl();setTab(settings.tab);renderHist();renderMac();renderCustom();openForge(null);
 requestAnimationFrame(function go(){// dés de décor posés sur le plateau, une fois sa taille connue
   if(!W||!H)return requestAnimationFrame(go);
-  const deco=[...physFor({},20,{v:20,label:'20',kept:true}),...physFor({},12,{v:7,label:'7',kept:true}),...physFor({},6,{v:4,label:'4',kept:true})];
+  const deco=[...physFor({},20,{v:1,label:'1',kept:true}),...physFor({},12,{v:7,label:'7',kept:true}),...physFor({},6,{v:4,label:'4',kept:true})];
   deco.forEach(d=>d.S=Math.max(16,Math.min(W,H)*.125));dice=deco;place(deco);dirty=true;requestAnimationFrame(frame)});
 drawQD(0);document.fonts&&document.fonts.ready.then(()=>{dirty=true;drawQD(0)});
 }
